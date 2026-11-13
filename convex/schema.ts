@@ -13,6 +13,18 @@ export const roles = v.union(
   v.literal("viewer"),
 );
 
+// A dentist's structured findings on an inference run (services/inference/inference_runs.py FINDING_LABELS).
+export const dentistFindings = v.object({
+  missing: v.array(v.string()),
+  caries: v.array(v.string()),
+  impacted: v.array(v.string()),
+  periapical: v.array(v.string()),
+  restored: v.array(v.string()),
+  rootCanal: v.array(v.string()),
+  pontic: v.array(v.string()),
+  relabel: v.record(v.string(), v.string()),
+});
+
 export default defineSchema({
   ...authTables,
 
@@ -256,6 +268,9 @@ export default defineSchema({
     // runId of the run commented on. Not counted as a run in inferenceVersions.
     dentistComment: v.optional(v.string()),
     commentOnRunId: v.optional(v.string()),
+    // Findings she marked on the comment form, in TRUE FDI numbers (empty list =
+    // none marked); relabel maps a number the model showed to the real one.
+    dentistFindings: v.optional(dentistFindings),
   })
     .index("by_runId", ["runId"])
     .index("by_modelVersion_and_ranAt", ["modelVersion", "ranAt"])

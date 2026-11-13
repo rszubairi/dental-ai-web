@@ -2,6 +2,7 @@ import { httpAction, internalMutation, internalQuery } from "./_generated/server
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
+import { dentistFindings } from "./schema";
 
 /**
  * Log of inference runs made from the Streamlit QA viewer
@@ -35,6 +36,7 @@ const runFields = {
   error: v.optional(v.string()),
   dentistComment: v.optional(v.string()),
   commentOnRunId: v.optional(v.string()),
+  dentistFindings: v.optional(dentistFindings),
 };
 
 export const hasSample = internalQuery({
