@@ -5,38 +5,15 @@ import { ScanSearch, Upload } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ToothChart, type AnalyzeResult } from "./ToothChart";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { FadeSlide } from "@/components/motion/FadeSlide";
-
-type Detection = {
-  fdi_number: string;
-  bbox: number[];
-  confidence: number;
-  pathology?: string | null;
-  pathology_confidence?: number | null;
-};
-
-type AnalyzeResult = {
-  model: string;
-  detections: Detection[];
-  missing_teeth: string[];
-  landmarks?: Record<string, number[][]> | null;
-};
 
 const MODEL_OPTIONS = [
   { value: "full_assessment", label: "Full assessment (teeth + pathology + landmarks)" },
   { value: "tooth_detection", label: "Tooth detection only" },
   { value: "landmarks", label: "Landmarks only" },
 ];
-
-const PATHOLOGY_BADGE_VARIANT: Record<string, string> = {
-  healthy: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-  caries: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  deep_caries: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
-  periapical_lesion: "bg-red-500/15 text-red-600 dark:text-red-400",
-  impacted: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
-};
 
 export default function AnalyzePage() {
   const [file, setFile] = useState<File | null>(null);
@@ -159,56 +136,7 @@ export default function AnalyzePage() {
                 <CardTitle>Results ({result.model})</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
-                    Detections ({result.detections.length})
-                  </h3>
-                  {result.detections.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No teeth detected.</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {result.detections
-                        .slice()
-                        .sort((a, b) => a.fdi_number.localeCompare(b.fdi_number))
-                        .map((d, i) => (
-                          <div
-                            key={`${d.fdi_number}-${i}`}
-                            className="flex items-center gap-2 rounded-lg border border-border/60 px-3 py-1.5 text-sm"
-                          >
-                            <span className="font-mono font-semibold">{d.fdi_number}</span>
-                            <span className="text-muted-foreground">{(d.confidence * 100).toFixed(0)}%</span>
-                            {d.pathology && (
-                              <Badge
-                                className={PATHOLOGY_BADGE_VARIANT[d.pathology] ?? ""}
-                                variant="outline"
-                              >
-                                {d.pathology}
-                                {d.pathology_confidence != null &&
-                                  ` (${(d.pathology_confidence * 100).toFixed(0)}%)`}
-                              </Badge>
-                            )}
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
-                    Missing teeth ({result.missing_teeth.length})
-                  </h3>
-                  {result.missing_teeth.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">None detected as missing.</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {result.missing_teeth.map((fdi) => (
-                        <Badge key={fdi} variant="outline" className="font-mono">
-                          {fdi}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <ToothChart result={result} />
 
                 {result.landmarks && (
                   <div>
