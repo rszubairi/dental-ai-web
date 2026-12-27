@@ -256,3 +256,80 @@ export const getRunById = httpAction(async (ctx, request) => {
   );
   return run ? json(run) : json({ error: "Run not found" }, 404);
 });
+
+const treatmentPlanFields = {
+  runId: v.string(),
+  sampleSha256: v.string(),
+  modelVersion: v.string(),
+  savedAt: v.number(),
+  currency: v.string(),
+  priceListNote: v.string(),
+  findings: v.array(
+    v.object({
+      fdi: v.string(),
+      status: v.optional(v.string()),
+      findings: v.array(v.string()),
+      review_findings: v.array(v.string()),
+      scores: v.record(v.string(), v.number()),
+    }),
+  ),
+  lines: v.array(
+    v.object({
+      phase: v.string(),
+      tooth: v.string(),
+      code: v.string(),
+      procedure: v.string(),
+      reason: v.string(),
+      price: v.number(),
+      conditional: v.boolean(),
+      included: v.boolean(),
+    }),
+  ),
+  totalPlanned: v.number(),
+  totalConditional: v.number(),
+};
+
+/** Insert or replace the run's treatment plan. */
+export const saveTreatmentPlan = internalMutation({
+  args: treatmentPlanFields,
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("treatmentPlans")
+      .withIndex("by_runId", (q) => q.eq("runId", args.runId))
+      .unique();
+    if (existing) {
+      await ctx.db.replace("treatmentPlans", existing._id, args);
+      return existing._id;
+    }
+    return await ctx.db.insert("treatmentPlans", args);
+  },
+});
+
+export const getTreatmentPlan = internalQuery({
+  args: { runId: v.string() },
+  handler: async (ctx, args) =>
+    await ctx.db
+      .query("treatmentPlans")
+      .withIndex("by_runId", (q) => q.eq("runId", args.runId))
+      .unique(),
+});
+
+/** POST /inference-log/treatment-plans, body: the plan (treatmentPlanFields) as JSON. */
+export const recordTreatmentPlan = httpAction(async (ctx, request) => {
+  const rejected = rejectUnauthorized(request);
+  if (rejected) return rejected;
+  const run = await ctx.runQuery(internal.inferenceRuns.getRun, { runId: (await request.clone().json()).runId });
+  if (!run) return json({ error: "Run not found" }, 404);
+  const id: string = await ctx.runMutation(internal.inferenceRuns.saveTreatmentPlan, await request.json());
+  return json({ id });
+});
+
+/** GET /inference-log/treatment-plans?runId=...: the run's saved plan, or 404. */
+export const getTreatmentPlanByRun = httpAction(async (ctx, request) => {
+  const rejected = rejectUnauthorized(request);
+  if (rejected) return rejected;
+  const runId = new URL(request.url).searchParams.get("runId");
+  if (!runId) return json({ error: "runId is required" }, 400);
+  const plan = await ctx.runQuery(internal.inferenceRuns.getTreatmentPlan, { runId });
+  return plan ? json(plan) : json({ error: "No plan for this run" }, 404);
+});

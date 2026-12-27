@@ -277,6 +277,43 @@ export default defineSchema({
     .index("by_modelVersion_and_sampleSha256", ["modelVersion", "sampleSha256"])
     .index("by_sampleSha256", ["sampleSha256"]),
 
+  // Treatment plan a dentist saved for a run, with the per-tooth findings it was built
+  // from. One per run (saving again replaces it). Written through the secret-protected
+  // route in inferenceRuns.ts (services/inference/inference_runs.py save_treatment_plan).
+  treatmentPlans: defineTable({
+    runId: v.string(),
+    sampleSha256: v.string(),
+    modelVersion: v.string(),
+    savedAt: v.number(),
+    currency: v.string(),
+    priceListNote: v.string(),
+    findings: v.array(
+      v.object({
+        fdi: v.string(),
+        status: v.optional(v.string()),
+        findings: v.array(v.string()),
+        review_findings: v.array(v.string()),
+        scores: v.record(v.string(), v.number()),
+      }),
+    ),
+    lines: v.array(
+      v.object({
+        phase: v.string(),
+        tooth: v.string(),
+        code: v.string(),
+        procedure: v.string(),
+        reason: v.string(),
+        price: v.number(),
+        conditional: v.boolean(),
+        included: v.boolean(),
+      }),
+    ),
+    totalPlanned: v.number(),
+    totalConditional: v.number(),
+  })
+    .index("by_runId", ["runId"])
+    .index("by_sampleSha256", ["sampleSha256"]),
+
   // Running totals per model version, updated with each inferenceRuns insert, so
   // the version list doesn't scan every run.
   inferenceVersions: defineTable({
